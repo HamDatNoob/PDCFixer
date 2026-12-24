@@ -1,0 +1,70 @@
+
+name: Platform Compatibility
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  compatibility:
+    name: ${{ matrix.os }} (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # macOS
+          - os: macOS
+            runner: macos-26
+            arch: arm64
+
+          - os: macOS
+            runner: macos-26-intel
+            arch: amd64
+
+          # Linux
+          - os: Linux
+            runner: ubuntu-24.04
+            arch: amd64
+
+          - os: Linux
+            runner: ubuntu-24.04-arm
+            arch: arm64
+
+          # Windows
+          - os: Windows
+            runner: windows-2025
+            arch: amd64
+
+          - os: Windows
+            runner: windows-11-arm
+            arch: arm64
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Inspect system
+        shell: bash
+        run: |
+          echo "Operating System: ${{ matrix.os }}"
+          echo "Expected Architecture: ${{ matrix.arch }}"
+          echo "Actual Architecture: $(uname -m)"
+          echo "Go Architecture: $(go env GOARCH)"
+          go version
+
+      - name: Download dependencies
+        run: go mod download
+
+      - name: Build
+        run: go build -v ./...
+
+      - name: Test
+        run: go test -v ./...
